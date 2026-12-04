@@ -4,98 +4,114 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>DualCam Merger - Gabung 2 Foto Otomatis</title>
-    <!-- Menggunakan Tailwind CSS untuk desain responsif mobile-first -->
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Inter untuk tampilan modern -->
+    <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Lucide Icons untuk ikon kamera dan kontrol -->
+    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #0f172a; /* Slate 900 */
+            background-color: #0f172a;
             color: #f8fafc;
             overscroll-behavior-y: contain;
         }
-        /* Animasi flash kamera */
+        /* Animasi kilatan kamera saat memotret */
         @keyframes flashAnim {
-            0% { opacity: 0.9; }
+            0% { opacity: 0.95; }
             100% { opacity: 0; }
         }
         .camera-flash {
-            animation: flashAnim 0.4s ease-out forwards;
+            animation: flashAnim 0.35s ease-out forwards;
         }
         /* Mirror effect untuk kamera depan */
         .mirror-mode {
             transform: scaleX(-1);
         }
+        /* Mencegah scroll halaman saat menggeser area crop di layar sentuh */
+        .touch-none-area {
+            touch-action: none;
+        }
     </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between select-none">
+<body class="min-h-screen flex flex-col justify-between bg-slate-950 text-slate-100 select-none">
 
     <!-- Header Aplikasi -->
-    <header class="bg-slate-800/80 backdrop-blur-md border-b border-slate-700 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
-        <div class="flex items-center gap-2">
-            <div class="bg-indigo-600 p-2 rounded-xl shadow-lg shadow-indigo-500/30">
-                <i data-lucide="camera" class="w-5 h-5 text-white"></i>
+    <header class="w-full bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 sticky top-0 z-30">
+        <div class="max-w-md mx-auto flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/30 shrink-0">
+                    <i data-lucide="camera" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-base font-bold leading-tight tracking-tight text-white">DualCam Merger</h1>
+                    <p class="text-[11px] text-slate-400">Potret 2 Foto • Gabung Otomatis</p>
+                </div>
             </div>
-            <div>
-                <h1 class="font-bold text-base leading-tight">DualCam Merger</h1>
-                <p class="text-[11px] text-slate-400">Potret 2 Foto • Gabung Otomatis</p>
+
+            <!-- Pilihan Tata Letak (Atas-Bawah / Kiri-Kanan) -->
+            <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700 shrink-0">
+                <button id="btnVertical" onclick="setLayout('vertical')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white transition-all flex items-center gap-1" title="Susun Atas-Bawah">
+                    <i data-lucide="rows-2" class="w-3.5 h-3.5"></i>
+                    <span>Atas-Bawah</span>
+                </button>
+                <button id="btnHorizontal" onclick="setLayout('horizontal')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition-all flex items-center gap-1" title="Susun Kiri-Kanan">
+                    <i data-lucide="columns-2" class="w-3.5 h-3.5"></i>
+                    <span>Kiri-Kanan</span>
+                </button>
             </div>
-        </div>
-        
-        <!-- Pilihan Tata Letak (Layout) -->
-        <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-700">
-            <button id="btnLayoutVertical" onclick="setLayout('vertical')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 bg-indigo-600 text-white transition-all">
-                <i data-lucide="rows-2" class="w-3.5 h-3.5"></i> Atas-Bawah
-            </button>
-            <button id="btnLayoutHorizontal" onclick="setLayout('horizontal')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 text-slate-400 hover:text-white transition-all">
-                <i data-lucide="columns-2" class="w-3.5 h-3.5"></i> Kiri-Kanan
-            </button>
         </div>
     </header>
 
-    <!-- Notifikasi / Pesan Status (Pengganti alert) -->
-    <div id="toastMessage" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-slate-600 text-white px-4 py-2.5 rounded-full shadow-2xl text-xs font-medium flex items-center gap-2 transition-all duration-300 opacity-0 pointer-events-none">
-        <i data-lucide="info" class="w-4 h-4 text-indigo-400"></i>
-        <span id="toastText">Pesan status</span>
-    </div>
+    <!-- Konten Utama -->
+    <main class="flex-1 w-full max-w-md mx-auto px-4 py-4 flex flex-col items-center justify-center">
 
-    <!-- Area Utama -->
-    <main class="flex-1 flex flex-col items-center justify-center p-4 w-full max-w-md mx-auto">
-        
-        <!-- VIEW 1: MODE KAMERA (MENGAMBIL FOTO 1 & 2) -->
-        <div id="cameraView" class="w-full flex flex-col items-center gap-4">
-            
+        <!-- Notifikasi Toast -->
+        <div id="toastBox" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-slate-600 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 transition-all max-w-[90vw] text-center">
+            <i data-lucide="info" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+            <span id="toastText">Pesan notifikasi</span>
+        </div>
+
+        <!-- VIEW 1: KAMERA & PENGAMBILAN 2 FOTO -->
+        <div id="cameraView" class="w-full flex flex-col items-center gap-3.5">
+
             <!-- Input Nama File Foto -->
-            <div class="w-full bg-slate-800/60 p-3 rounded-2xl border border-slate-700/80 flex items-center gap-2.5">
+            <div class="w-full bg-slate-900/90 px-3.5 py-2.5 rounded-2xl border border-slate-800 flex items-center gap-2.5">
                 <i data-lucide="file-edit" class="w-4 h-4 text-indigo-400 shrink-0"></i>
-                <input type="text" id="photoFileNameInput" oninput="syncFileName(this.value)" placeholder="Masukkan nama foto (opsional)..." class="w-full bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
-                <button onclick="clearFileName()" title="Hapus nama" class="text-slate-400 hover:text-white p-1">
+                <input type="text" id="fileNameInput" oninput="syncFileName(this.value)" placeholder="Masukkan nama foto (opsional)..." class="w-full bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none">
+                <button type="button" onclick="clearFileName()" title="Hapus nama" class="text-slate-500 hover:text-slate-300 p-1">
                     <i data-lucide="x" class="w-3.5 h-3.5"></i>
                 </button>
             </div>
 
-            <!-- Indikator Langkah (Foto 1 / Foto 2) -->
-            <div class="w-full flex items-center justify-between bg-slate-800/60 p-3 rounded-2xl border border-slate-700/80">
+            <!-- Indikator Status Langkah (Foto 1 / Foto 2) -->
+            <div class="w-full flex items-center justify-between bg-slate-900/80 px-4 py-2.5 rounded-2xl border border-slate-800">
                 <div class="flex items-center gap-2.5">
-                    <span id="stepBadge" class="bg-indigo-600 text-white text-xs font-bold px-2.5 py-1 rounded-lg">FOTO 1 / 2</span>
-                    <span id="stepInstruction" class="text-xs text-slate-300 font-medium">Ambil foto pertama</span>
+                    <span id="stepBadge" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold tracking-wide">
+                        FOTO 1 / 2
+                    </span>
+                    <span id="stepInstruction" class="text-xs text-slate-300 font-medium">
+                        Ambil foto pertama
+                    </span>
                 </div>
-                <!-- Thumbnail Foto 1 jika sudah diambil -->
+                <!-- Thumbnail kecil Foto 1 jika sudah diambil -->
                 <div id="thumb1Container" class="hidden flex items-center gap-2">
-                    <img id="thumb1Img" src="" alt="Foto 1" class="w-9 h-9 object-cover rounded-lg border border-indigo-400">
-                    <button onclick="resetAll()" class="text-xs text-rose-400 hover:text-rose-300 underline">Ulang</button>
+                    <img id="thumb1Img" src="" alt="Foto 1" class="w-8 h-8 rounded-lg object-cover border border-indigo-400">
+                    <button onclick="resetAll()" class="text-[11px] text-rose-400 hover:text-rose-300 underline">Ulang</button>
                 </div>
             </div>
 
-            <!-- Frame Viewfinder Kamera -->
-            <div class="relative w-full aspect-[4/3] bg-black rounded-3xl overflow-hidden shadow-2xl border-2 border-slate-700 flex items-center justify-center">
-                <video id="videoPreview" autoplay playsinline muted class="w-full h-full object-cover"></video>
-                
-                <!-- Overlay Panduan Grid -->
-                <div class="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3 opacity-25">
+            <!-- Area Viewfinder Kamera -->
+            <div class="relative w-full aspect-[3/4] max-h-[54vh] bg-slate-900 rounded-3xl overflow-hidden border-2 border-slate-800 shadow-2xl flex items-center justify-center">
+                <!-- Video Live Stream -->
+                <video id="cameraFeed" autoplay playsinline muted class="w-full h-full object-cover"></video>
+
+                <!-- Efek Flash Layar -->
+                <div id="flashOverlay" class="pointer-events-none absolute inset-0 bg-white opacity-0"></div>
+
+                <!-- Garis Bantu Grid 3x3 -->
+                <div class="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-20">
                     <div class="border-r border-b border-white"></div>
                     <div class="border-r border-b border-white"></div>
                     <div class="border-b border-white"></div>
@@ -107,67 +123,91 @@
                     <div></div>
                 </div>
 
-                <!-- Efek Flash saat memotret -->
-                <div id="flashOverlay" class="absolute inset-0 bg-white opacity-0 pointer-events-none"></div>
-
-                <!-- Pesan Error Kamera -->
-                <div id="cameraErrorBox" class="hidden absolute inset-0 bg-slate-900/95 p-5 flex flex-col items-center justify-center text-center">
-                    <div class="bg-rose-500/20 p-3 rounded-2xl border border-rose-500/30 mb-3">
-                        <i data-lucide="camera-off" class="w-8 h-8 text-rose-400"></i>
+                <!-- Pesan Fallback jika Izin Kamera Ditolak / Tidak Tersedia -->
+                <div id="cameraErrorBox" class="hidden absolute inset-0 bg-slate-900/95 p-6 flex flex-col items-center justify-center text-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center">
+                        <i data-lucide="camera-off" class="w-6 h-6"></i>
                     </div>
-                    <p id="cameraErrorTitle" class="text-sm font-bold text-white mb-1">Kamera Tidak Dapat Diakses</p>
-                    <p id="cameraErrorDesc" class="text-xs text-slate-300 mb-4 leading-relaxed">Pastikan izin kamera diaktifkan di browser Anda dan halaman dibuka melalui koneksi aman (HTTPS / localhost).</p>
-                    
-                    <button id="btnRetryWebRTC" onclick="startCamera()" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition-all text-white text-xs font-bold px-5 py-3 rounded-xl shadow-lg shadow-indigo-600/30">
+                    <h3 class="text-sm font-semibold text-white">Kamera Tidak Dapat Diakses</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Pastikan izin kamera diaktifkan di browser Android Anda (buka via HTTPS), atau gunakan tombol pilih foto di bawah.
+                    </p>
+                    <button onclick="startCamera()" class="mt-1 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition-all">
                         Coba Buka Kamera Lagi
                     </button>
                 </div>
             </div>
 
-            <!-- Kontrol Kamera Bawah -->
-            <div class="w-full flex items-center justify-around py-2">
-                <!-- Tombol Pilih dari Galeri / File -->
-                <label class="flex flex-col items-center gap-1 cursor-pointer p-2 rounded-2xl hover:bg-slate-800 transition-colors">
-                    <div class="w-12 h-12 rounded-full bg-slate-800 border border-slate-600 flex items-center justify-center text-slate-200">
+            <!-- Kontrol Tombol Kamera -->
+            <div class="w-full flex items-center justify-around py-1">
+                <!-- Tombol Pilih dari Galeri -->
+                <label class="flex flex-col items-center gap-1.5 cursor-pointer group p-2">
+                    <div class="w-12 h-12 rounded-full bg-slate-800 border border-slate-700 group-active:scale-95 flex items-center justify-center text-slate-300 group-hover:text-white transition-all">
                         <i data-lucide="image-plus" class="w-5 h-5"></i>
                     </div>
-                    <span class="text-[11px] text-slate-400 font-medium">Galeri / File</span>
-                    <input type="file" id="nativeFileInput" accept="image/*" class="hidden" onchange="handleFileUpload(event)">
+                    <span class="text-[11px] text-slate-400">Galeri / File</span>
+                    <input type="file" id="galleryInput" accept="image/*" class="hidden" onchange="handleFileUpload(event)">
                 </label>
 
-                <!-- Tombol Shutter Utama -->
-                <button id="btnCapture" onclick="capturePhoto()" class="relative group p-1 rounded-full border-4 border-indigo-500/40 active:scale-95 transition-transform">
-                    <div class="w-16 h-16 rounded-full bg-white group-hover:bg-indigo-50 flex items-center justify-center shadow-lg">
-                        <div class="w-14 h-14 rounded-full border-2 border-slate-900"></div>
+                <!-- Tombol Utama Shutter (Potret) -->
+                <button id="shutterBtn" onclick="capturePhoto()" class="relative w-20 h-20 rounded-full bg-white p-1.5 shadow-xl shadow-indigo-500/20 active:scale-90 transition-transform flex items-center justify-center">
+                    <div class="w-full h-full rounded-full border-4 border-slate-900 bg-white flex items-center justify-center">
+                        <span id="shutterDot" class="w-3 h-3 rounded-full bg-indigo-600 transition-all"></span>
                     </div>
                 </button>
 
-                <!-- Tombol Ganti Kamera Depan/Belakang -->
-                <button onclick="switchCamera()" class="flex flex-col items-center gap-1 p-2 rounded-2xl hover:bg-slate-800 transition-colors">
-                    <div class="w-12 h-12 rounded-full bg-slate-800 border border-slate-600 flex items-center justify-center text-slate-200">
+                <!-- Tombol Ganti Kamera Depan / Belakang -->
+                <button onclick="switchCamera()" class="flex flex-col items-center gap-1.5 group p-2">
+                    <div class="w-12 h-12 rounded-full bg-slate-800 border border-slate-700 group-active:scale-95 flex items-center justify-center text-slate-300 group-hover:text-white transition-all">
                         <i data-lucide="refresh-cw" class="w-5 h-5"></i>
                     </div>
-                    <span class="text-[11px] text-slate-400 font-medium">Putar Kamera</span>
+                    <span class="text-[11px] text-slate-400">Putar Kamera</span>
                 </button>
             </div>
         </div>
 
         <!-- VIEW 2: HASIL PENGGABUNGAN OTOMATIS -->
-        <div id="resultView" class="hidden w-full flex flex-col items-center gap-4">
+        <div id="resultView" class="hidden w-full flex flex-col items-center gap-3.5">
             <div class="w-full flex items-center justify-between">
                 <span class="text-sm font-semibold text-emerald-400 flex items-center gap-1.5">
-                    <i data-lucide="check-circle-2" class="w-4 h-4"></i> Foto Berhasil Digabung!
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i> Foto Siap!
                 </span>
-                <!-- Pengaturan Border / Garis Pemisah -->
-                <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-                    <input type="checkbox" id="chkBorder" checked onchange="mergeImages(false)" class="rounded text-indigo-600 focus:ring-0 bg-slate-800 border-slate-600">
+                <!-- Pengaturan Border / Garis Pemisah (Default OFF / tidak dicentang) -->
+                <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+                    <input type="checkbox" id="chkBorder" onchange="mergeImages()" class="rounded text-indigo-600 focus:ring-0 bg-slate-800 border-slate-600">
                     Garis Pemisah Putih
                 </label>
             </div>
 
+            <!-- Tombol Crop untuk Foto 1 & Foto 2 -->
+            <div class="w-full grid grid-cols-2 gap-2.5">
+                <button onclick="openCropModal(1)" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 active:scale-95 transition-all">
+                    <i data-lucide="crop" class="w-3.5 h-3.5 text-indigo-400"></i> Crop Foto 1
+                </button>
+                <button onclick="openCropModal(2)" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 active:scale-95 transition-all">
+                    <i data-lucide="crop" class="w-3.5 h-3.5 text-emerald-400"></i> Crop Foto 2
+                </button>
+            </div>
+
+            <!-- Pengaturan Ketajaman Tulisan / Dokumen -->
+            <div class="w-full bg-slate-800/80 px-3.5 py-2.5 rounded-2xl border border-slate-700 flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium text-slate-200 flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i> Pertajam Tulisan (Teks)
+                    </span>
+                    <span id="sharpnessLabel" class="text-[11px] font-semibold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-md">Sedang (Jelas)</span>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-700/80">
+                    <button type="button" onclick="setSharpnessLevel(0)" id="btnSharp0" class="py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition-all">Normal</button>
+                    <button type="button" onclick="setSharpnessLevel(1)" id="btnSharp1" class="py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 text-white transition-all">Sedang</button>
+                    <button type="button" onclick="setSharpnessLevel(2)" id="btnSharp2" class="py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition-all">Tinggi</button>
+                    <button type="button" onclick="setSharpnessLevel(3)" id="btnSharp3" class="py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition-all">Teks HD</button>
+                </div>
+            </div>
+
             <!-- Preview Gambar Gabungan -->
             <div class="w-full bg-slate-950 p-2 rounded-2xl border border-slate-700 shadow-2xl flex items-center justify-center">
-                <img id="mergedResultImg" src="" alt="Hasil Gabungan" class="max-h-[55vh] w-auto rounded-xl object-contain">
+                <img id="mergedResultImg" src="" alt="Hasil Gabungan" class="max-h-[48vh] w-auto rounded-xl object-contain">
             </div>
 
             <!-- Canvas tersembunyi untuk proses penggabungan resolusi tinggi -->
@@ -181,7 +221,7 @@
             </div>
 
             <!-- Tombol Aksi Hasil -->
-            <div class="w-full grid grid-cols-2 gap-3 mt-1">
+            <div class="w-full grid grid-cols-2 gap-3 mt-0.5">
                 <button onclick="resetAll()" class="py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-semibold text-sm flex items-center justify-center gap-2 active:scale-95 transition-all">
                     <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Potret Ulang
                 </button>
@@ -197,116 +237,98 @@
         </div>
     </main>
 
+    <!-- MODAL CROP FOTO (MENDUKUNG SENTUHAN ANDROID & MOUSE) -->
+    <div id="cropModal" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col justify-between p-4">
+        <div class="flex items-center justify-between max-w-md w-full mx-auto">
+            <div>
+                <h2 id="cropModalTitle" class="text-sm font-bold text-white">Crop Foto 1</h2>
+                <p class="text-[11px] text-slate-400">Geser kotak atau tarik sudut untuk memotong</p>
+            </div>
+            <button onclick="resetCropBox()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 px-3 py-1.5 rounded-xl">
+                Reset Area
+            </button>
+        </div>
+
+        <!-- Area Kanvas Crop Interaktif -->
+        <div class="flex-1 flex items-center justify-center my-3 overflow-hidden max-w-md w-full mx-auto">
+            <div id="cropStage" class="relative inline-block select-none touch-none-area max-h-[65vh] max-w-full">
+                <img id="cropSourceImg" src="" alt="Crop Preview" class="max-h-[65vh] max-w-full w-auto h-auto block rounded-lg pointer-events-none">
+                <!-- Overlay Gelap & Kotak Seleksi Crop -->
+                <canvas id="cropOverlayCanvas" class="absolute inset-0 w-full h-full cursor-move"></canvas>
+            </div>
+        </div>
+
+        <!-- Tombol Simpan / Batal Crop -->
+        <div class="max-w-md w-full mx-auto grid grid-cols-2 gap-3">
+            <button onclick="closeCropModal()" class="py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-semibold text-sm">
+                Batal
+            </button>
+            <button onclick="applyCrop()" class="py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30">
+                <i data-lucide="check" class="w-4 h-4"></i> Terapkan Crop
+            </button>
+        </div>
+    </div>
+
     <!-- Footer Aplikasi -->
-    <footer class="text-center py-3 px-4 text-[11px] text-slate-500">
-        Tips Android: Ketuk menu titik tiga browser lalu pilih <strong class="text-slate-400">"Tambahkan ke Layar utama"</strong> agar menjadi aplikasi penuh.
+    <footer class="w-full text-center py-3 px-4 border-t border-slate-900 text-[11px] text-slate-500">
+        Tips Android: Ketuk menu titik tiga browser lalu pilih <span class="text-slate-300 font-medium">"Tambahkan ke Layar utama"</span> untuk menjadikan aplikasi penuh.
     </footer>
 
+    <!-- Logika Utama Aplikasi -->
     <script>
-        // Inisialisasi ikon Lucide
-        lucide.createIcons();
-
         // State Aplikasi
         let currentStream = null;
         let facingMode = 'environment'; // 'environment' = belakang, 'user' = depan
         let layoutMode = 'vertical'; // 'vertical' = atas-bawah, 'horizontal' = kiri-kanan
-        let photo1DataUrl = null;
-        let photo2DataUrl = null;
+        let originalPhoto1DataUrl = null; // Menyimpan foto asli 1 sebelum crop
+        let originalPhoto2DataUrl = null; // Menyimpan foto asli 2 sebelum crop
+        let photo1DataUrl = null; // Foto 1 aktif (hasil crop / asli)
+        let photo2DataUrl = null; // Foto 2 aktif (hasil crop / asli)
         let mergedBlob = null;
         let isLiveCameraActive = false;
         let toastTimeout = null;
+        let sharpnessLevel = 1; // 0: Normal, 1: Sedang (Default agar teks jelas), 2: Tinggi, 3: Teks HD
+
+        // State Modal Crop
+        let activeCropIndex = 1; // 1 atau 2
+        let cropBox = { x: 0.05, y: 0.05, w: 0.9, h: 0.9 }; // Dalam rasio 0..1 terhadap dimensi gambar
+        let dragAction = null; // 'move', 'nw', 'ne', 'sw', 'se'
+        let dragStart = { x: 0, y: 0, box: null };
 
         // Referensi Elemen DOM
-        const videoElement = document.getElementById('videoPreview');
+        const videoElement = document.getElementById('cameraFeed');
         const cameraErrorBox = document.getElementById('cameraErrorBox');
         const flashOverlay = document.getElementById('flashOverlay');
         const cameraView = document.getElementById('cameraView');
         const resultView = document.getElementById('resultView');
 
-        // Menampilkan notifikasi toast di bagian atas
-        function showToast(message) {
-            const toastEl = document.getElementById('toastMessage');
-            const toastText = document.getElementById('toastText');
-            toastText.textContent = message;
-            toastEl.classList.remove('opacity-0');
-            toastEl.classList.add('opacity-100');
-
-            if (toastTimeout) clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(() => {
-                toastEl.classList.remove('opacity-100');
-                toastEl.classList.add('opacity-0');
-            }, 3000);
-        }
-
-        // Memulai Kamera WebRTC secara langsung seperti versi awal
-        async function startCamera() {
-            cameraErrorBox.classList.add('hidden');
-            isLiveCameraActive = false;
-
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                cameraErrorBox.classList.remove('hidden');
-                return;
-            }
-
-            // Hentikan stream sebelumnya jika ada
-            if (currentStream) {
-                currentStream.getTracks().forEach(track => track.stop());
-            }
-
-            try {
-                const constraints = {
-                    video: {
-                        facingMode: { ideal: facingMode },
-                        width: { ideal: 1280 },
-                        height: { ideal: 960 }
-                    },
-                    audio: false
-                };
-
-                currentStream = await navigator.mediaDevices.getUserMedia(constraints);
-                videoElement.srcObject = currentStream;
-
-                await videoElement.play();
-                isLiveCameraActive = true;
-
-                if (facingMode === 'user') {
-                    videoElement.classList.add('mirror-mode');
-                } else {
-                    videoElement.classList.remove('mirror-mode');
-                }
-            } catch (err) {
-                console.error("Gagal mengakses kamera langsung:", err);
-                cameraErrorBox.classList.remove('hidden');
-            }
-        }
-
-        // Ganti Kamera Depan / Belakang
-        function switchCamera() {
-            facingMode = (facingMode === 'environment') ? 'user' : 'environment';
-            showToast(facingMode === 'user' ? 'Mode Kamera Depan' : 'Mode Kamera Belakang');
-            startCamera();
-        }
-
-        // Sinkronisasi input nama file antara layar kamera dan layar hasil
+        // Sinkronisasi input nama foto di halaman kamera & halaman hasil
         function syncFileName(val) {
-            const camInput = document.getElementById('photoFileNameInput');
+            const camInput = document.getElementById('fileNameInput');
             const resInput = document.getElementById('resultFileNameInput');
-            if (camInput.value !== val) camInput.value = val;
-            if (resInput.value !== val) resInput.value = val;
+            if (camInput && camInput.value !== val) camInput.value = val;
+            if (resInput && resInput.value !== val) resInput.value = val;
         }
 
-        // Hapus isi input nama file
         function clearFileName() {
             syncFileName('');
+            const camInput = document.getElementById('fileNameInput');
+            if (camInput) camInput.focus();
         }
 
-        // Menghasilkan nama file bersih berakhiran .jpg
-        function getFormattedFileName() {
-            const rawName = document.getElementById('photoFileNameInput').value.trim();
-            if (rawName.length > 0) {
-                const safeName = rawName.replace(/[^a-zA-Z0-9_\-\s]/g, '').replace(/\s+/g, '_');
-                if (safeName.length > 0) {
-                    return `${safeName}.jpg`;
+        // Membuat nama file yang aman untuk sistem berkas Android
+        function getSanitizedFileName() {
+            const rawInput = (document.getElementById('resultFileNameInput').value || document.getElementById('fileNameInput').value || '').trim();
+            if (rawInput.length > 0) {
+                const cleanName = rawInput
+                    .replace(/\.jpe?g$/i, '')
+                    .replace(/\.png$/i, '')
+                    .replace(/[^a-zA-Z0-9_\-\s]/g, '_')
+                    .replace(/\s+/g, '_')
+                    .replace(/_+/g, '_')
+                    .replace(/^_|_$/g, '');
+                if (cleanName.length > 0) {
+                    return `${cleanName}.jpg`;
                 }
             }
             const now = new Date();
@@ -315,55 +337,121 @@
             return `DualCam_${timestamp}.jpg`;
         }
 
-        // Efek kilatan flash saat memotret
-        function triggerFlashEffect() {
-            flashOverlay.classList.remove('camera-flash');
-            void flashOverlay.offsetWidth; // Memicu reflow animasi
-            flashOverlay.classList.add('camera-flash');
+        // Menampilkan notifikasi toast singkat
+        function showToast(message) {
+            const toastBox = document.getElementById('toastBox');
+            const toastText = document.getElementById('toastText');
+            toastText.textContent = message;
+            toastBox.classList.remove('hidden');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastBox.classList.add('hidden');
+            }, 3200);
         }
 
-        // Memotret dari Live Viewfinder WebRTC
-        function capturePhoto() {
-            if (!isLiveCameraActive || !videoElement.videoWidth) {
-                showToast('Kamera belum siap, pastikan izin kamera aktif atau gunakan Galeri / File.');
+        // Mengaktifkan kamera langsung (getUserMedia)
+        async function startCamera() {
+            isLiveCameraActive = false;
+            cameraErrorBox.classList.add('hidden');
+
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                cameraErrorBox.classList.remove('hidden');
                 return;
             }
 
-            triggerFlashEffect();
+            try {
+                const constraints = {
+                    video: {
+                        facingMode: { ideal: facingMode },
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 }
+                    },
+                    audio: false
+                };
+
+                currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+                videoElement.srcObject = currentStream;
+
+                if (facingMode === 'user') {
+                    videoElement.classList.add('mirror-mode');
+                } else {
+                    videoElement.classList.remove('mirror-mode');
+                }
+
+                await videoElement.play();
+                isLiveCameraActive = true;
+            } catch (err) {
+                console.warn('Kamera langsung tidak tersedia:', err);
+                isLiveCameraActive = false;
+                cameraErrorBox.classList.remove('hidden');
+            }
+        }
+
+        // Mengganti kamera depan/belakang
+        function switchCamera() {
+            facingMode = facingMode === 'environment' ? 'user' : 'environment';
+            startCamera();
+            showToast(facingMode === 'environment' ? 'Menggunakan Kamera Belakang' : 'Menggunakan Kamera Depan');
+        }
+
+        // Memotret dari tampilan kamera langsung
+        function capturePhoto() {
+            if (!isLiveCameraActive || !videoElement.videoWidth || !videoElement.videoHeight) {
+                showToast('Kamera belum siap. Silakan coba lagi atau pilih dari Galeri.');
+                return;
+            }
+
+            // Efek kilatan layar
+            flashOverlay.classList.remove('camera-flash');
+            void flashOverlay.offsetWidth;
+            flashOverlay.classList.add('camera-flash');
 
             const tempCanvas = document.createElement('canvas');
             tempCanvas.width = videoElement.videoWidth;
             tempCanvas.height = videoElement.videoHeight;
             const ctx = tempCanvas.getContext('2d');
 
-            // Balik horizontal jika memakai kamera depan agar sesuai pratinjau
             if (facingMode === 'user') {
                 ctx.translate(tempCanvas.width, 0);
                 ctx.scale(-1, 1);
             }
 
             ctx.drawImage(videoElement, 0, 0, tempCanvas.width, tempCanvas.height);
-            const dataUrl = tempCanvas.toDataURL('image/jpeg', 0.92);
+            const dataUrl = tempCanvas.toDataURL('image/jpeg', 0.95);
+
+            // Bebaskan canvas sementara
+            tempCanvas.width = 0;
+            tempCanvas.height = 0;
+
             processCapturedImage(dataUrl);
         }
 
-        // Menangani foto dari Galeri / File
+        // Menangani unggahan foto dari galeri / file HP
         function handleFileUpload(event) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
 
             const reader = new FileReader();
             reader.onload = function(e) {
-                triggerFlashEffect();
                 processCapturedImage(e.target.result);
                 event.target.value = '';
+            };
+            reader.onerror = function() {
+                showToast('Gagal membaca file gambar.');
             };
             reader.readAsDataURL(file);
         }
 
-        // Mengatur urutan Foto 1 lalu Foto 2 -> Otomatis Gabung & Download
+        // Mengatur urutan Foto 1 lalu Foto 2 -> Otomatis Gabung (Tanpa auto-download)
         function processCapturedImage(dataUrl) {
             if (!photo1DataUrl) {
+                originalPhoto1DataUrl = dataUrl;
                 photo1DataUrl = dataUrl;
                 document.getElementById('stepBadge').textContent = 'FOTO 2 / 2';
                 document.getElementById('stepBadge').classList.replace('bg-indigo-600', 'bg-emerald-600');
@@ -372,29 +460,97 @@
                 document.getElementById('thumb1Container').classList.remove('hidden');
                 showToast('Foto 1 tersimpan! Lanjut ambil Foto 2.');
             } else {
+                originalPhoto2DataUrl = dataUrl;
                 photo2DataUrl = dataUrl;
-                showToast('Foto 2 diambil! Menggabungkan & mengunduh...');
-                mergeImages(true);
+                showToast('Foto 2 diambil! Silakan periksa hasil atau klik Download.');
+                mergeImages();
             }
         }
 
         // Mengubah Tata Letak (Atas-Bawah / Kiri-Kanan)
         function setLayout(mode) {
             layoutMode = mode;
-            const btnVert = document.getElementById('btnLayoutVertical');
-            const btnHorz = document.getElementById('btnLayoutHorizontal');
+            const btnV = document.getElementById('btnVertical');
+            const btnH = document.getElementById('btnHorizontal');
 
             if (mode === 'vertical') {
-                btnVert.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 bg-indigo-600 text-white transition-all';
-                btnHorz.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 text-slate-400 hover:text-white transition-all';
+                btnV.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white transition-all flex items-center gap-1';
+                btnH.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition-all flex items-center gap-1';
             } else {
-                btnHorz.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 bg-indigo-600 text-white transition-all';
-                btnVert.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 text-slate-400 hover:text-white transition-all';
+                btnH.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white transition-all flex items-center gap-1';
+                btnV.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition-all flex items-center gap-1';
             }
 
             if (photo1DataUrl && photo2DataUrl) {
-                mergeImages(false);
+                mergeImages();
             }
+        }
+
+        // Mengubah tingkat ketajaman tulisan / teks pada hasil gabungan
+        function setSharpnessLevel(level) {
+            sharpnessLevel = level;
+            const labels = ['Normal', 'Sedang (Jelas)', 'Tinggi', 'Teks HD'];
+            document.getElementById('sharpnessLabel').textContent = labels[level];
+
+            for (let i = 0; i <= 3; i++) {
+                const btn = document.getElementById(`btnSharp${i}`);
+                if (i === level) {
+                    btn.className = 'py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 text-white transition-all';
+                } else {
+                    btn.className = 'py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white transition-all';
+                }
+            }
+
+            if (photo1DataUrl && photo2DataUrl) {
+                mergeImages();
+            }
+        }
+
+        // Filter Convolution Sharpen + Peningkatan Kontras Teks agar tulisan terbaca tajam
+        function applyTextSharpening(ctx, width, height, level) {
+            if (level <= 0) return;
+
+            const imgData = ctx.getImageData(0, 0, width, height);
+            const src = imgData.data;
+            const output = ctx.createImageData(width, height);
+            const dst = output.data;
+
+            const strengthMap = { 1: 0.45, 2: 0.85, 3: 1.25 };
+            const contrastMap = { 1: 1.06, 2: 1.14, 3: 1.24 };
+            const amount = strengthMap[level] || 0.45;
+            const contrast = contrastMap[level] || 1.06;
+
+            const centerWeight = 1 + 4 * amount;
+            const sideWeight = -amount;
+
+            for (let y = 0; y < height; y++) {
+                const yUp = Math.max(0, y - 1);
+                const yDown = Math.min(height - 1, y + 1);
+
+                for (let x = 0; x < width; x++) {
+                    const xLeft = Math.max(0, x - 1);
+                    const xRight = Math.min(width - 1, x + 1);
+
+                    const idx = (y * width + x) * 4;
+                    const idxUp = (yUp * width + x) * 4;
+                    const idxDown = (yDown * width + x) * 4;
+                    const idxLeft = (y * width + xLeft) * 4;
+                    const idxRight = (y * width + xRight) * 4;
+
+                    for (let c = 0; c < 3; c++) {
+                        let val =
+                            src[idx + c] * centerWeight +
+                            (src[idxUp + c] + src[idxDown + c] + src[idxLeft + c] + src[idxRight + c]) * sideWeight;
+
+                        val = (val - 128) * contrast + 128;
+
+                        dst[idx + c] = val < 0 ? 0 : (val > 255 ? 255 : val);
+                    }
+                    dst[idx + 3] = src[idx + 3];
+                }
+            }
+
+            ctx.putImageData(output, 0, 0);
         }
 
         // Helper memuat DataURL menjadi objek Image
@@ -407,8 +563,8 @@
             });
         }
 
-        // Menggabungkan Foto 1 dan Foto 2 pada Canvas Resolusi Tinggi
-        async function mergeImages(autoDownload = false) {
+        // Menggabungkan Foto 1 dan Foto 2 pada Canvas Resolusi Tinggi (Tanpa auto-download)
+        async function mergeImages() {
             if (!photo1DataUrl || !photo2DataUrl) return;
 
             try {
@@ -418,13 +574,12 @@
                 ]);
 
                 const canvas = document.getElementById('mergeCanvas');
-                const ctx = canvas.getContext('2d');
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
                 const useBorder = document.getElementById('chkBorder').checked;
                 const gap = useBorder ? 16 : 0;
 
                 if (layoutMode === 'vertical') {
-                    // Samakan lebar kedua foto mengikuti lebar maksimal (maks 1600px agar ringan & tajam)
-                    const targetWidth = Math.min(Math.max(img1.width, img2.width), 1600);
+                    const targetWidth = Math.min(Math.max(img1.width, img2.width), 2000);
                     const h1 = Math.round((img1.height / img1.width) * targetWidth);
                     const h2 = Math.round((img2.height / img2.width) * targetWidth);
 
@@ -434,11 +589,12 @@
                     ctx.fillStyle = '#ffffff';
                     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
                     ctx.drawImage(img1, gap, gap, targetWidth, h1);
                     ctx.drawImage(img2, gap, h1 + (gap * 2), targetWidth, h2);
                 } else {
-                    // Samakan tinggi kedua foto mengikuti tinggi maksimal (maks 1600px)
-                    const targetHeight = Math.min(Math.max(img1.height, img2.height), 1600);
+                    const targetHeight = Math.min(Math.max(img1.height, img2.height), 2000);
                     const w1 = Math.round((img1.width / img1.height) * targetHeight);
                     const w2 = Math.round((img2.width / img2.height) * targetHeight);
 
@@ -448,25 +604,29 @@
                     ctx.fillStyle = '#ffffff';
                     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
                     ctx.drawImage(img1, gap, gap, w1, targetHeight);
                     ctx.drawImage(img2, w1 + (gap * 2), gap, w2, targetHeight);
                 }
 
-                // Tampilkan hasil ke layar pratinjau
-                const previewUrl = canvas.toDataURL('image/jpeg', 0.92);
+                // Terapkan penajaman tulisan sesuai pengaturan yang dipilih
+                if (sharpnessLevel > 0) {
+                    applyTextSharpening(ctx, canvas.width, canvas.height, sharpnessLevel);
+                }
+
+                // Tampilkan hasil ke layar pratinjau dengan kualitas tinggi (0.95)
+                const previewUrl = canvas.toDataURL('image/jpeg', 0.95);
                 document.getElementById('mergedResultImg').src = previewUrl;
 
                 // Beralih ke tampilan hasil
                 cameraView.classList.add('hidden');
                 resultView.classList.remove('hidden');
 
-                // Konversi ke Blob untuk memicu native download browser
+                // Siapkan Blob agar siap diunduh saat tombol "Download Foto" diklik
                 canvas.toBlob((blob) => {
                     mergedBlob = blob;
-                    if (autoDownload && mergedBlob) {
-                        downloadMergedPhoto();
-                    }
-                }, 'image/jpeg', 0.92);
+                }, 'image/jpeg', 0.95);
 
             } catch (err) {
                 console.error('Gagal menggabungkan gambar:', err);
@@ -474,75 +634,372 @@
             }
         }
 
+        // ==================== FUNGSI CROP FOTO 1 & FOTO 2 ====================
+
+        function openCropModal(photoIndex) {
+            try {
+                activeCropIndex = photoIndex;
+                const sourceUrl = photoIndex === 1 ? originalPhoto1DataUrl : originalPhoto2DataUrl;
+                if (!sourceUrl) {
+                    showToast('Foto belum tersedia untuk di-crop.');
+                    return;
+                }
+
+                document.getElementById('cropModalTitle').textContent = `Crop Foto ${photoIndex}`;
+                const cropImg = document.getElementById('cropSourceImg');
+                cropImg.onload = () => {
+                    resetCropBox();
+                    document.getElementById('cropModal').classList.remove('hidden');
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(drawCropOverlay);
+                    });
+                };
+                cropImg.onerror = () => {
+                    showToast('Gagal memuat gambar untuk crop.');
+                };
+                cropImg.src = sourceUrl;
+            } catch (err) {
+                console.error('Error saat membuka modal crop:', err);
+                showToast('Gagal membuka alat crop.');
+            }
+        }
+
+        function closeCropModal() {
+            document.getElementById('cropModal').classList.add('hidden');
+            dragAction = null;
+            const cropImg = document.getElementById('cropSourceImg');
+            if (cropImg) cropImg.removeAttribute('src');
+        }
+
+        function resetCropBox() {
+            cropBox = { x: 0.05, y: 0.05, w: 0.9, h: 0.9 };
+            drawCropOverlay();
+        }
+
+        function drawCropOverlay() {
+            const img = document.getElementById('cropSourceImg');
+            const overlay = document.getElementById('cropOverlayCanvas');
+            if (!img.clientWidth || !img.clientHeight) return;
+
+            overlay.width = img.clientWidth;
+            overlay.height = img.clientHeight;
+            const ctx = overlay.getContext('2d');
+
+            const rx = cropBox.x * overlay.width;
+            const ry = cropBox.y * overlay.height;
+            const rw = cropBox.w * overlay.width;
+            const rh = cropBox.h * overlay.height;
+
+            ctx.clearRect(0, 0, overlay.width, overlay.height);
+
+            // Gelapkan area di luar kotak crop
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+            ctx.fillRect(0, 0, overlay.width, overlay.height);
+            ctx.clearRect(rx, ry, rw, rh);
+
+            // Garis tepi kotak seleksi
+            ctx.strokeStyle = '#6366f1';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(rx, ry, rw, rh);
+
+            // Garis bantu grid 3x3 di dalam kotak crop
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(rx + rw / 3, ry);
+            ctx.lineTo(rx + rw / 3, ry + rh);
+            ctx.moveTo(rx + (rw * 2) / 3, ry);
+            ctx.lineTo(rx + (rw * 2) / 3, ry + rh);
+            ctx.moveTo(rx, ry + rh / 3);
+            ctx.lineTo(rx + rw, ry + rh / 3);
+            ctx.moveTo(rx, ry + (rh * 2) / 3);
+            ctx.lineTo(rx + rw, ry + (rh * 2) / 3);
+            ctx.stroke();
+
+            // Pegangan sudut (handles) besar agar mudah ditarik dengan jari di Android
+            const handleSize = 14;
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#4f46e5';
+            ctx.lineWidth = 2.5;
+
+            const corners = [
+                [rx, ry],
+                [rx + rw, ry],
+                [rx, ry + rh],
+                [rx + rw, ry + rh]
+            ];
+            corners.forEach(([cx, cy]) => {
+                ctx.beginPath();
+                ctx.arc(cx, cy, handleSize / 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            });
+        }
+
+        function getPointerPos(e, canvas) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: (clientX - rect.left) / rect.width,
+                y: (clientY - rect.top) / rect.height,
+                px: clientX - rect.left,
+                py: clientY - rect.top,
+                w: rect.width,
+                h: rect.height
+            };
+        }
+
+        function initCropInteractions() {
+            const overlay = document.getElementById('cropOverlayCanvas');
+
+            const onDown = (e) => {
+                e.preventDefault();
+                const pos = getPointerPos(e, overlay);
+                const rx = cropBox.x * pos.w;
+                const ry = cropBox.y * pos.h;
+                const rw = cropBox.w * pos.w;
+                const rh = cropBox.h * pos.h;
+                const hitRadius = 28;
+
+                const near = (x1, y1, x2, y2) => Math.hypot(x1 - x2, y1 - y2) <= hitRadius;
+
+                if (near(pos.px, pos.py, rx, ry)) dragAction = 'nw';
+                else if (near(pos.px, pos.py, rx + rw, ry)) dragAction = 'ne';
+                else if (near(pos.px, pos.py, rx, ry + rh)) dragAction = 'sw';
+                else if (near(pos.px, pos.py, rx + rw, ry + rh)) dragAction = 'se';
+                else if (pos.px >= rx && pos.px <= rx + rw && pos.py >= ry && pos.py <= ry + rh) dragAction = 'move';
+                else dragAction = null;
+
+                if (dragAction) {
+                    dragStart = { x: pos.x, y: pos.y, box: { ...cropBox } };
+                }
+            };
+
+            const onMove = (e) => {
+                if (!dragAction) return;
+                e.preventDefault();
+                const pos = getPointerPos(e, overlay);
+                const dx = pos.x - dragStart.x;
+                const dy = pos.y - dragStart.y;
+                const b = dragStart.box;
+                const minSize = 0.12;
+
+                if (dragAction === 'move') {
+                    cropBox.x = Math.max(0, Math.min(1 - b.w, b.x + dx));
+                    cropBox.y = Math.max(0, Math.min(1 - b.h, b.y + dy));
+                } else if (dragAction === 'nw') {
+                    const newX = Math.max(0, Math.min(b.x + b.w - minSize, b.x + dx));
+                    const newY = Math.max(0, Math.min(b.y + b.h - minSize, b.y + dy));
+                    cropBox.w = b.w + (b.x - newX);
+                    cropBox.h = b.h + (b.y - newY);
+                    cropBox.x = newX;
+                    cropBox.y = newY;
+                } else if (dragAction === 'ne') {
+                    const newW = Math.max(minSize, Math.min(1 - b.x, b.w + dx));
+                    const newY = Math.max(0, Math.min(b.y + b.h - minSize, b.y + dy));
+                    cropBox.w = newW;
+                    cropBox.h = b.h + (b.y - newY);
+                    cropBox.y = newY;
+                } else if (dragAction === 'sw') {
+                    const newX = Math.max(0, Math.min(b.x + b.w - minSize, b.x + dx));
+                    const newH = Math.max(minSize, Math.min(1 - b.y, b.h + dy));
+                    cropBox.w = b.w + (b.x - newX);
+                    cropBox.x = newX;
+                    cropBox.h = newH;
+                } else if (dragAction === 'se') {
+                    cropBox.w = Math.max(minSize, Math.min(1 - b.x, b.w + dx));
+                    cropBox.h = Math.max(minSize, Math.min(1 - b.y, b.h + dy));
+                }
+
+                drawCropOverlay();
+            };
+
+            const onUp = () => {
+                dragAction = null;
+            };
+
+            overlay.addEventListener('mousedown', onDown);
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+
+            overlay.addEventListener('touchstart', onDown, { passive: false });
+            window.addEventListener('touchmove', onMove, { passive: false });
+            window.addEventListener('touchend', onUp);
+            window.addEventListener('touchcancel', onUp);
+
+            window.addEventListener('resize', () => {
+                if (!document.getElementById('cropModal').classList.contains('hidden')) {
+                    drawCropOverlay();
+                }
+            });
+        }
+
+        async function applyCrop() {
+            try {
+                const sourceUrl = activeCropIndex === 1 ? originalPhoto1DataUrl : originalPhoto2DataUrl;
+                if (!sourceUrl) return;
+
+                const img = await loadImage(sourceUrl);
+                const sx = Math.round(cropBox.x * img.width);
+                const sy = Math.round(cropBox.y * img.height);
+                const sw = Math.max(10, Math.round(cropBox.w * img.width));
+                const sh = Math.max(10, Math.round(cropBox.h * img.height));
+
+                const cropCanvas = document.createElement('canvas');
+                cropCanvas.width = sw;
+                cropCanvas.height = sh;
+                const ctx = cropCanvas.getContext('2d');
+                ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+
+                const croppedDataUrl = cropCanvas.toDataURL('image/jpeg', 0.95);
+                cropCanvas.width = 0;
+                cropCanvas.height = 0;
+
+                if (activeCropIndex === 1) {
+                    photo1DataUrl = croppedDataUrl;
+                    document.getElementById('thumb1Img').src = photo1DataUrl;
+                } else {
+                    photo2DataUrl = croppedDataUrl;
+                }
+
+                closeCropModal();
+                showToast(`Foto ${activeCropIndex} berhasil di-crop!`);
+                await mergeImages();
+            } catch (err) {
+                console.error('Error saat menerapkan crop:', err);
+                showToast('Gagal memotong foto.');
+            }
+        }
+
         // Mengunduh foto gabungan melalui mekanisme download asli browser
         function downloadMergedPhoto() {
-            if (!mergedBlob) {
-                showToast('Gambar belum siap diunduh.');
-                return;
+            try {
+                const canvas = document.getElementById('mergeCanvas');
+                if (!canvas || canvas.width === 0 || canvas.height === 0) {
+                    showToast('Foto belum siap untuk diunduh.');
+                    return;
+                }
+
+                const fileName = getSanitizedFileName();
+
+                const triggerBlobDownload = (blob) => {
+                    if (!blob) {
+                        showToast('Gagal menyiapkan file unduhan.');
+                        return;
+                    }
+                    const blobUrl = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.style.display = 'none';
+                    link.href = blobUrl;
+                    link.download = fileName;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+
+                    setTimeout(() => {
+                        URL.revokeObjectURL(blobUrl);
+                    }, 10000);
+
+                    showToast(`Mengunduh: ${fileName}`);
+                };
+
+                if (mergedBlob) {
+                    triggerBlobDownload(mergedBlob);
+                } else {
+                    canvas.toBlob((blob) => {
+                        mergedBlob = blob;
+                        triggerBlobDownload(blob);
+                    }, 'image/jpeg', 0.95);
+                }
+            } catch (err) {
+                console.error('Error saat download:', err);
+                showToast('Terjadi kesalahan saat mengunduh foto.');
             }
-
-            const fileName = getFormattedFileName();
-            const blobUrl = URL.createObjectURL(mergedBlob);
-            const link = document.createElement('a');
-            link.href = blobUrl;
-            link.download = fileName;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-
-            showToast(`Mengunduh: ${fileName}`);
-            setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
         }
 
-        // Membagikan hasil menggunakan Web Share API Android
+        // Membagikan foto menggunakan Web Share API Android
         async function shareMergedPhoto() {
-            if (!mergedBlob) return;
+            try {
+                const canvas = document.getElementById('mergeCanvas');
+                if (!canvas || canvas.width === 0) {
+                    showToast('Foto belum siap dibagikan.');
+                    return;
+                }
 
-            const fileName = getFormattedFileName();
-            const file = new File([mergedBlob], fileName, { type: 'image/jpeg' });
+                const fileName = getSanitizedFileName();
+                const blobToShare = mergedBlob || await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.95));
 
-            if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                try {
-                    await navigator.share({
-                        files: [file],
-                        title: 'Foto Gabungan DualCam Merger',
-                        text: 'Hasil penggabungan 2 foto dari DualCam Merger'
-                    });
-                } catch (err) {
-                    if (err.name !== 'AbortError') {
-                        showToast('Gagal membagikan foto.');
+                if (blobToShare && navigator.canShare) {
+                    const file = new File([blobToShare], fileName, { type: 'image/jpeg' });
+                    if (navigator.canShare({ files: [file] })) {
+                        await navigator.share({
+                            files: [file],
+                            title: 'Hasil Foto DualCam Merger'
+                        });
+                        return;
                     }
                 }
-            } else {
-                showToast('Browser tidak mendukung berbagi langsung, gunakan tombol Download.');
+
+                downloadMergedPhoto();
+                showToast('Browser tidak mendukung share langsung, foto diunduh.');
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    console.error('Gagal membagikan foto:', err);
+                    showToast('Gagal membagikan foto.');
+                }
             }
         }
 
-        // Mengulang proses dari awal
+        // Mengulang proses dari awal dan membersihkan memori gambar sebelumnya
         function resetAll() {
+            originalPhoto1DataUrl = null;
+            originalPhoto2DataUrl = null;
             photo1DataUrl = null;
             photo2DataUrl = null;
             mergedBlob = null;
 
-            const stepBadge = document.getElementById('stepBadge');
-            stepBadge.textContent = 'FOTO 1 / 2';
-            stepBadge.classList.remove('bg-emerald-600');
-            stepBadge.classList.add('bg-indigo-600');
-
-            document.getElementById('stepInstruction').textContent = 'Ambil foto pertama';
+            const thumb1Img = document.getElementById('thumb1Img');
+            if (thumb1Img) thumb1Img.removeAttribute('src');
             document.getElementById('thumb1Container').classList.add('hidden');
-            document.getElementById('thumb1Img').src = '';
+
+            const mergedImg = document.getElementById('mergedResultImg');
+            if (mergedImg) mergedImg.removeAttribute('src');
+
+            const mergeCanvas = document.getElementById('mergeCanvas');
+            if (mergeCanvas) {
+                mergeCanvas.width = 0;
+                mergeCanvas.height = 0;
+            }
+
+            const badge = document.getElementById('stepBadge');
+            badge.textContent = 'FOTO 1 / 2';
+            badge.classList.remove('bg-emerald-600');
+            badge.classList.add('bg-indigo-600');
+            document.getElementById('stepInstruction').textContent = 'Ambil foto pertama';
 
             resultView.classList.add('hidden');
             cameraView.classList.remove('hidden');
 
-            if (!isLiveCameraActive) {
+            if (!currentStream || !currentStream.active) {
                 startCamera();
             }
         }
 
-        // Jalankan inisialisasi kamera saat halaman dimuat
+        // Hentikan kamera saat tab ditutup/sembunyi
+        window.addEventListener('beforeunload', () => {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
+            }
+        });
+
+        // Jalankan inisialisasi kamera dan interaksi crop saat halaman dimuat
         window.onload = function() {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+            initCropInteractions();
             startCamera();
         };
     </script>
